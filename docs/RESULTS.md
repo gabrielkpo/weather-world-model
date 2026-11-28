@@ -17,6 +17,10 @@ Each record's `code_commit` is the last commit of the pull-request branch on whi
 | `results/qg/qg-stationary.json` | #25, report step 2 on a stationary QG flow (amendment 5) |
 | `results/exploratory/energy-readout-qg.json` | #26, show that GroupNorm erases the field amplitude the energy probes need |
 | `results/exploratory/contraction-lorenz.json` | this pull request, training variants against latent contraction on Lorenz-96; produced on `main` commit `768589e` with the script not yet committed (`code_dirty`), committed unchanged here apart from lint fixes |
+| `results/exploratory/contraction-lorenz-sweep.json` | this pull request, regularisation sweep on Lorenz-96; produced on branch commit `057f059` |
+| `results/exploratory/contraction-lorenz-controls.json` | this pull request, prediction and direction controls of the Lorenz-96 variants; produced on branch commit `ed1191c` |
+| `results/exploratory/contraction-qg.json` | this pull request, the Lorenz-96 settings on the QG world; produced on branch commit `8b85aa9` |
+| `results/exploratory/contraction-qg-latent.json` | this pull request, latent-size sweep on the QG world; produced on branch commit `a99131a` |
 | `results/qg/qg-stationary-nonorm.json` | #34, step-2 rerun with an encoder without normalisation (amendment 6); produced on branch commit `bfa52fa` |
 | `results/qg/qg-vjepa2.json` | #35, frozen V-JEPA 2 on the QG world (W-V, amendment 2); produced on `main` commit `e760675` on a Kaggle T4 |
 | `results/exploratory/arrow-symmetry-vjepa2.json` | #36, arrow-of-time symmetry controls for frozen V-JEPA 2; produced on branch commit `1ec0f61` on a Kaggle T4 |
@@ -106,6 +110,40 @@ Not a protocol result. Record: [`results/exploratory/contraction-lorenz.json`](.
 - **The stochastic models spread without being sensitive.** Their ensemble spread grows at 6.4 to 6.9, about four times the true exponent, while their sensitivity to the initial state is negative: the spread comes from the injected noise, not from the dynamics. Putting the noise in the latent state does not change this.
 - **The 8-step energy score makes contraction worse,** and varying the forcing lets a ridge probe read it from the latents (R² 0.43 to 0.55) without changing the growth rate.
 - One training length and hand-set weights; the strength of the regularisation is not swept here.
+
+### Exploratory: regularisation sweep and controls on Lorenz-96
+
+Not a protocol result. Records: [`contraction-lorenz-sweep.json`](../results/exploratory/contraction-lorenz-sweep.json) and [`contraction-lorenz-controls.json`](../results/exploratory/contraction-lorenz-controls.json) (calibration data, profile `full`, seeds 0, 1, 2, CPU, 7 and 10 min). Deterministic one-step model; the variance and covariance weights are multiplied by the factor shown (default 1 and 0.04), applied to the encoder latents only or also to the predicted latents. Leading Lyapunov exponent 1.68 to 1.70. Reproduce with `uv run python scripts/explore_contraction_lorenz.py --sweep` and `--all-deterministic`.
+
+| Variant | Growth rate in the latent | Growth rate in the probed state | State R² | Forecast skill at 10 steps |
+|---|---|---|---|---|
+| Default weights | 0.00 to 0.24 | 0.03 to 0.22 | 0.50 to 0.51 | 0.44 to 0.48 |
+| ×10, latent only | 1.01 to 1.15 | 1.03 to 1.19 | 0.74 to 0.76 | 0.52 to 0.53 |
+| ×100, latent only | 1.21 to 1.53 | 1.21 to 1.50 | 0.75 to 0.79 | 0.43 to 0.46 |
+| ×100, latent only, latent of 64 | 1.42 to 1.74 | 1.41 to 1.65 | 0.81 to 0.84 | 0.34 to 0.42 |
+| ×100, also on predictions | 0.10 to 0.38 | 0.15 to 0.40 | 0.76 to 0.77 | 0.07 to 0.10 |
+
+- **Stronger variance and covariance terms on the encoder latents bring the growth rate to the true exponent.** With ×100 and a latent of 64 it reaches 1.42 to 1.74 against 1.68 to 1.70. Applied also to the predicted latents, the same terms make it fall again and destroy the forecasts.
+- **The separation grows in directions of the true state.** A ridge probe reads the 40 state variables from the latent; measured through it, the growth rate is the same as in the latent, and the state is read better (R² up to 0.84 against 0.51).
+- **Short-range forecasts are kept.** Skill against persistence at 10 steps is 0.52 to 0.53 at ×10 against 0.44 to 0.48 by default. A model whose errors grow at the true rate forecasts further horizons less well (0.34 to 0.42 for the closest growth rate), as expected of a chaotic system.
+- Hand-set weights, one training length, one system.
+
+### Exploratory: the same settings on the QG world
+
+Not a protocol result. Records: [`contraction-qg.json`](../results/exploratory/contraction-qg.json) and [`contraction-qg-latent.json`](../results/exploratory/contraction-qg-latent.json) (QG data of the full profile, encoder without normalisation, one-step model, seeds 0, 1, 2, CPU, 1 h 30 and 1 h). True growth rate 0.97; the reference is the one-step model of `qg-stationary-nonorm.json`. Reproduce with `uv run python scripts/explore_contraction_qg.py` (`--latent-sweep` for the second record).
+
+| Variant | Growth rate | Kinetic energy R² | Arrow of time |
+|---|---|---|---|
+| Reference (default weights, latent 32) | 0.28 to 0.44 | 0.20 to 0.46 | 62 to 74 % |
+| ×10 | −0.08 to 0.18 | 0.24 to 0.53 | 64 to 67 % |
+| ×100 | 0.11 to 0.34 | 0.39 to 0.70 | 68 to 80 % |
+| ×100, latent 64 | 0.20 to 0.32 | 0.55 to 0.64 | 58 to 74 % |
+| ×10, latent 128 | 0.01, then no growth | 0.03 to 0.20 | 55 to 66 % |
+| ×10, latent 256 | no growth | 0.03 to 0.13 | 69 to 74 % |
+
+- **The Lorenz-96 settings do not carry over.** No variant reaches the reference growth rate; with latents of 128 and 256 the separation stays flat over the 150 steps (the growth fit returns `NaN`).
+- **Energies become more readable** with ×100 (kinetic energy R² up to 0.70, against 0.75 for the random-weight encoder), so the terms do keep amplitude information.
+- One training length (3 000 steps) for every latent size; a longer training of the larger latents is not tested.
 
 ## Step 2: quasi-geostrophic world
 
