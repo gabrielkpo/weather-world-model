@@ -46,7 +46,7 @@ flowchart LR
   <img src="docs/assets/architecture.svg" alt="Training and evaluation of the latent world model" width="100%">
 </p>
 
-The encoder compresses a wind map into a latent `z` of 32 numbers and the predictor advances `z` one step (the figure shows the stochastic variant). After training, a linear probe on the frozen model reads a physical quantity from `z` and is scored (R²) against the simulator's exact value.
+The encoder compresses a wind map into a latent `z` of 32 numbers and the predictor advances `z` one step; the 8-step variant applies it repeatedly, and an optional stochastic variant takes noise as input. Training minimises the prediction error plus variance and covariance terms that keep the latent spread out. After training, a linear probe on the frozen model reads a physical quantity from the latent and is scored against the simulator's exact value. The same scheme serves every diagnostic: energies and jet speed (R²), the growth of a tiny gap between two runs (the butterfly effect, a growth rate), and whether a clip plays forward (accuracy). Each score is compared with a reference: random weights, persistence, or mirrored and rotated clips.
 
 Technical choices and their trade-offs:
 
