@@ -16,7 +16,7 @@ Each record's `code_commit` is the last commit of the pull-request branch on whi
 | `results/qg/qg-energy-long.json` | #24, record QG data on a stationary flow (amendment 5) |
 | `results/qg/qg-stationary.json` | #25, report step 2 on a stationary QG flow (amendment 5) |
 | `results/exploratory/energy-readout-qg.json` | #26, show that GroupNorm erases the field amplitude the energy probes need |
-| `results/exploratory/contraction-lorenz.json` | this pull request, training variants against latent contraction on Lorenz-96; produced on `main` commit `768589e` with the script not yet committed (`code_dirty`), committed unchanged here apart from lint fixes |
+| `results/exploratory/contraction-lorenz.json` | #37, training variants against latent contraction on Lorenz-96; produced on `main` commit `768589e` with the script not yet committed (`code_dirty`), committed unchanged here apart from lint fixes |
 | `results/exploratory/contraction-lorenz-sweep.json` | this pull request, regularisation sweep on Lorenz-96; produced on branch commit `057f059` |
 | `results/exploratory/contraction-lorenz-controls.json` | this pull request, prediction and direction controls of the Lorenz-96 variants; produced on branch commit `ed1191c` |
 | `results/exploratory/contraction-qg.json` | this pull request, the Lorenz-96 settings on the QG world; produced on branch commit `8b85aa9` |
