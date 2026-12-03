@@ -218,3 +218,12 @@ Changes:
 - Criteria, fixed before the run, for the frozen V-JEPA 2 under random symmetries (three probe seeds): the pipeline is **clean** if every seed is at most 55 % on reversible waves; the encoder **detects dissipation** if every seed is at least 60 % on damped waves. The QG result (80 to 88 %) is read as compatible with irreversibility only if both hold; if the pipeline is not clean, the QG result is not interpreted. The random-weight encoder is reported for both worlds.
 - These controls are exploratory: they qualify the reading of W-C and W-V and change no verdict of the records already published.
 
+
+### 9. 2026-12-03, the SEVIR subset before any download
+
+**Finding.** The VIL files of the bucket hold 147.3 GB (severe storms 28.3 GB, random events 119.1 GB), and the machine used for the small models has about 27 GB of free disk. The catalogue alone was read to fix the subset. Splits by date hold 1,929 / 701 / 440 severe events (train / validation / test), above the 200 required, so the boundaries of section 3.2 are kept.
+
+**Changes.**
+
+- Every severe event of section 3.2 is kept (3,070). Ordinary events are RANDOMEVENTS whose catalogue maximum VIL reaches 133 (SEVIR level 3, about 3.5 kg m⁻²; a published value used instead of one fitted on the training split, so that no data are read to fix it) and that match no Storm Events report; 3,000 are drawn without replacement, seed 0, in proportion to each split (1,767 / 627 / 606).
+- Events are read remotely and reduced before storage: 3 × 3 block mean, 384 → 128 px (1 km → 3 km), uint8, all 49 frames, about 4.9 GB in total (`scripts/prepare_sevir.py`, which also writes the index and a manifest). The full-resolution data are not kept. A model that needs a larger input (V-JEPA 2) gets the 128 px frames upsampled, and this is reported with its results.

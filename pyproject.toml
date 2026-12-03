@@ -66,6 +66,12 @@ follow_imports = "silent"
 module = ["matplotlib", "matplotlib.*"]
 ignore_missing_imports = true
 
+# scripts/prepare_sevir.py reads the SEVIR bucket with its own inline dependencies.
+[[tool.mypy.overrides]]
+module = ["fsspec", "fsspec.*", "h5py", "h5py.*", "pandas", "pandas.*"]
+ignore_missing_imports = true
+follow_imports = "skip"
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-m 'not slow' --cov=weather_world_model --cov-report=term-missing --cov-fail-under=80"
