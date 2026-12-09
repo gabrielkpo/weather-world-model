@@ -1,0 +1,46 @@
+{
+ "record": "sevir-subset",
+ "date": "2026-12-03",
+ "code_commit": "5f9eff7e1c7bfdfcc97de626c990d89fe531b95e",
+ "code_dirty": false,
+ "script": "scripts/prepare_sevir.py",
+ "run": "Kaggle CPU notebook, script fetched at code_commit",
+ "data_sha256": "41bd52587c03d2c2f20c3b719e08db8251a3cff94dfddf319b803e8c552d1ca1",
+ "file_sha256": {
+  "vil_train.npy": "30377f7058673a5600b4d07f02c83831f8615a9c307ae3f4880cd96cdcfc8cfd",
+  "vil_val.npy": "101d0388a43edad767689de58a64c2e3ef41c6e51ac0d6a4b505f9f72bd83a97",
+  "vil_test.npy": "95e822938a3d7c86aafb40828e48d6401ccfbe2921b1f1f186e10feff64d0b84"
+ },
+ "index_sha256": "645692348318c92396511e8aec06e7e26780b6a8feb05607f88c0ed47fe44e30",
+ "subset_config": {
+  "source": "https://sevir.s3.us-west-2.amazonaws.com/CATALOG.csv",
+  "field": "vil",
+  "severe_types": [
+   "Hail",
+   "Tornado",
+   "Thunderstorm Wind"
+  ],
+  "convective_threshold": 133,
+  "n_random_requested": 3000,
+  "seed": 0,
+  "splits": {
+   "val_start": "2019-01-01",
+   "test_start": "2019-07-01"
+  },
+  "reduction": "3x3 block mean, 384 -> 128 px, uint8 (49, 128, 128)",
+  "counts": {
+   "test": {
+    "ordinary": 606,
+    "severe": 440
+   },
+   "train": {
+    "ordinary": 1767,
+    "severe": 1929
+   },
+   "val": {
+    "ordinary": 627,
+    "severe": 701
+   }
+  }
+ }
+}
