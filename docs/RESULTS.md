@@ -128,6 +128,20 @@ Not a protocol result. Records: [`contraction-lorenz-sweep.json`](../results/exp
 - **Short-range forecasts are kept.** Skill against persistence at 10 steps is 0.52 to 0.53 at ×10 against 0.44 to 0.48 by default. A model whose errors grow at the true rate forecasts further horizons less well (0.34 to 0.42 for the closest growth rate), as expected of a chaotic system.
 - Hand-set weights, one training length, one system.
 
+### Confirmation of the Lorenz-96 fix on unused seeds (protocol amendment 10)
+
+Record: [`contraction-lorenz-confirm.json`](../results/exploratory/contraction-lorenz-confirm.json) (code commit `e537c94`, clean tree, profile `full`, seeds 3, 4, 5, CPU). The setting `det_k1_reg100_dim64` (×100 on the encoder latents only, latent of 64) was frozen and the criterion written in the protocol before this run; the seeds draw new trajectories and new weights. Reproduce with `uv run python scripts/explore_contraction_lorenz.py --confirm`.
+
+| Seed | Lyapunov reference | Growth rate in the latent | Relative error | Growth rate in the probed state | State R² | Forecast skill at 10 steps |
+|---|---|---|---|---|---|---|
+| 3 | 1.70 | 1.41 | 0.17 | 1.39 | 0.81 | 0.38 |
+| 4 | 1.68 | 1.34 | 0.20 | 1.28 | 0.80 | 0.38 |
+| 5 | 1.67 | 1.42 | 0.15 | 1.35 | 0.82 | 0.40 |
+
+- **Supported.** The growth rate is within 30 % of the Lyapunov exponent on every seed (worst relative error 0.20). No model collapsed.
+- **It replicates, a little lower.** On these seeds the rate is 1.34 to 1.42, against 1.42 to 1.74 on the seeds the setting was chosen on: part of the earlier closeness was selection, the effect itself holds.
+- The state R² (0.80 to 0.82) and the forecast skill at 10 steps (0.38 to 0.40) match the exploratory values. Lorenz-96 only: the same setting does not carry over to the QG world (next section).
+
 ### Exploratory: the same settings on the QG world
 
 Not a protocol result. Records: [`contraction-qg.json`](../results/exploratory/contraction-qg.json) and [`contraction-qg-latent.json`](../results/exploratory/contraction-qg-latent.json) (QG data of the full profile, encoder without normalisation, one-step model, seeds 0, 1, 2, CPU, 1 h 30 and 1 h). True growth rate 0.97; the reference is the one-step model of `qg-stationary-nonorm.json`. Reproduce with `uv run python scripts/explore_contraction_qg.py` (`--latent-sweep` for the second record).
