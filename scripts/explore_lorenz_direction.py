@@ -32,6 +32,7 @@ from explore_contraction_lorenz import (
     CONFIRM_VARIANT,
     FloatArray,
     VariantJEPA,
+    combined_sha256,
     ridge_fit,
     train_variant,
 )
@@ -162,6 +163,7 @@ def main(argv: list[str] | None = None) -> None:
         "profile": args.profile,
         "variant": args.variant,
         "seeds": args.seeds,
+        "data_sha256": combined_sha256([r["data_sha256"] for r in runs]),
         "epsilon": EPSILON,
         "horizons": list(HORIZONS),
         "n_test": N_TEST,

@@ -17,14 +17,20 @@ Each record's `code_commit` is the last commit of the pull-request branch on whi
 | `results/qg/qg-stationary.json` | #25, report step 2 on a stationary QG flow (amendment 5) |
 | `results/exploratory/energy-readout-qg.json` | #26, show that GroupNorm erases the field amplitude the energy probes need |
 | `results/exploratory/contraction-lorenz.json` | #37, training variants against latent contraction on Lorenz-96; produced on `main` commit `768589e` with the script not yet committed (`code_dirty`), committed unchanged here apart from lint fixes |
-| `results/exploratory/contraction-lorenz-sweep.json` | this pull request, regularisation sweep on Lorenz-96; produced on branch commit `057f059` |
-| `results/exploratory/contraction-lorenz-controls.json` | this pull request, prediction and direction controls of the Lorenz-96 variants; produced on branch commit `ed1191c` |
-| `results/exploratory/contraction-qg.json` | this pull request, the Lorenz-96 settings on the QG world; produced on branch commit `8b85aa9` |
-| `results/exploratory/contraction-qg-latent.json` | this pull request, latent-size sweep on the QG world; produced on branch commit `a99131a` |
+| `results/exploratory/contraction-lorenz-sweep.json` | #39, regularisation sweep on Lorenz-96; produced on branch commit `057f059` |
+| `results/exploratory/contraction-lorenz-controls.json` | #39, prediction and direction controls of the Lorenz-96 variants; produced on branch commit `ed1191c` |
+| `results/exploratory/contraction-qg.json` | #39, the Lorenz-96 settings on the QG world; produced on branch commit `8b85aa9` |
+| `results/exploratory/contraction-qg-latent.json` | #39, latent-size sweep on the QG world; produced on branch commit `a99131a` |
 | `results/qg/qg-stationary-nonorm.json` | #34, step-2 rerun with an encoder without normalisation (amendment 6); produced on branch commit `bfa52fa` |
 | `results/qg/qg-vjepa2.json` | #35, frozen V-JEPA 2 on the QG world (W-V, amendment 2); produced on `main` commit `e760675` on a Kaggle T4 |
 | `results/exploratory/arrow-symmetry-vjepa2.json` | #36, arrow-of-time symmetry controls for frozen V-JEPA 2; produced on branch commit `1ec0f61` on a Kaggle T4 |
 | `results/exploratory/arrow-symmetry-vjepa2-waves-damped_waves.json` | #38, reversible and damped wave controls of amendment 8; produced on branch commit `c81fb08` on a Kaggle T4 |
+| `results/sevir/subset-manifest.json` | #43, the reduced SEVIR VIL subset (amendment 9); produced on branch commit `5f9eff7` in a Kaggle CPU notebook |
+| `results/exploratory/contraction-lorenz-confirm.json` | this pull request, the Lorenz-96 fix on unused seeds (amendment 10); produced on branch commit `e537c94` |
+| `results/exploratory/direction-lorenz.json` | this pull request, calibration of the direction-of-growth measure on seeds 0 to 2; produced on branch commit `ed77b5f` |
+| `results/exploratory/direction-lorenz-confirm.json` | this pull request, direction of error growth on unused seeds (amendment 11); produced on branch commit `83d8116` |
+| `results/exploratory/contraction-qg-predictor.json` | this pull request, longer training and a wider predictor on the QG world; produced on branch commit `cac03f7` in Kaggle CPU notebooks |
+| `results/exploratory/contraction-qg-grid.json` | this pull request, one-at-a-time grid on the QG world; produced on branch commit `0b49853` in Kaggle CPU notebooks |
 
 Records carry no data hash and no bootstrap intervals; uncertainty is the minimum to maximum over seeds (protocol amendment 7).
 
@@ -172,6 +178,29 @@ Not a protocol result. Records: [`contraction-qg.json`](../results/exploratory/c
 - **The Lorenz-96 settings do not carry over.** No variant reaches the reference growth rate; with latents of 128 and 256 the separation stays flat over the 150 steps (the growth fit returns `NaN`).
 - **Energies become more readable** with ×100 (kinetic energy R² up to 0.70, against 0.75 for the random-weight encoder), so the terms do keep amplitude information.
 - One training length (3 000 steps) for every latent size; a longer training of the larger latents is not tested.
+
+### Exploratory: predictor width, training length and regularisation on the QG world
+
+Not a protocol result. Records: [`contraction-qg-predictor.json`](../results/exploratory/contraction-qg-predictor.json) and [`contraction-qg-grid.json`](../results/exploratory/contraction-qg-grid.json) (QG data of the full profile, encoder without normalisation, one-step model, seeds 0, 1, 2). Each variant changes one setting of the reference (predictor width 128, default weights, 3 000 steps, latent 32) and ran in its own Kaggle CPU notebook, with the package installed from the commit of the record; the per-notebook records are merged unchanged. The simulation ran on another CPU than the reference, so the snapshots differ with the same statistics (stationarity check passed, 0.9 % drift); the true growth rate on these data is 0.94, against 0.97 for the reference. The grid was fixed before the runs and is reported whole. Reproduce one variant with `uv run python scripts/explore_contraction_qg.py --variants k1_reg300`.
+
+| Variant | Growth rate (seeds 0, 1, 2) | Kinetic energy R² | Arrow of time | Arrow of time, mirrored control |
+|---|---|---|---|---|
+| Reference (previous section) | 0.28 to 0.44 | 0.20 to 0.46 | 62 to 74 % | |
+| 1 000 steps | 0.24, 0.37, 0.24 | 0.55 to 0.67 | 68 to 80 % | 48 to 58 % |
+| 6 000 steps | 0.03, 0.08, 0.04 | 0.50 to 0.65 | 52 to 58 % | 43 to 58 % |
+| 10 000 steps | 0.11, 0.14, 0.24 | 0.47 to 0.63 | 50 to 60 % | 51 to 53 % |
+| Predictor width 64 | 0.33, 0.37, 0.28 | 0.34 to 0.68 | 67 to 86 % | 61 to 62 % |
+| Predictor width 256 | 0.09, 0.05, −0.04 | 0.44 to 0.52 | 73 to 96 % | 49 to 53 % |
+| Predictor width 512 | 0.36, 0.06, 0.06 | 0.28 to 0.61 | 65 to 81 % | 49 to 67 % |
+| Predictor width 1024 | 0.07, 0.12, 0.08 | 0.37 to 0.46 | 61 to 92 % | 52 to 55 % |
+| Weights ×3 | 0.17, 0.29, 0.22 | 0.37 to 0.51 | 64 to 81 % | 52 to 60 % |
+| Weights ×30 | 0.16, 0.22, −0.22 | 0.30 to 0.69 | 58 to 84 % | 56 to 67 % |
+| Weights ×300 | 0.61, 0.82, 1.08 | 0.50 to 0.58 | 71 to 80 % | 55 to 58 % |
+
+- **A wider or longer-trained predictor contracts more, not less.** The growth rate falls from 0.24 to 0.37 at 1 000 steps to 0.03 to 0.08 at 6 000 and 0.11 to 0.24 at 10 000, and from 0.28 to 0.37 at width 64 to 0.07 to 0.12 at width 1024. The contraction is not a lack of capacity or of training. With longer training the arrow-of-time probe also falls to chance (50 to 60 %).
+- **Weights up to ×100 change nothing; ×300 brings the growth rate to 0.61 to 1.08 against 0.94.** This is not yet evidence that the dynamics are learned: on Lorenz-96 the same architecture with untrained weights reached the true rate too (section above). It needs the untrained-weight control on the QG world, a forecast check against persistence, and a rerun on unused seeds with a criterion fixed beforehand.
+- **Energies stay less readable than from random weights** in every variant (kinetic energy R² at most 0.69, against 0.70 to 0.83 for the random-weight encoder of the reference record).
+- No model collapsed. One seed set, hand-set grid, a reference trained on another realisation of the data.
 
 ## Step 2: quasi-geostrophic world
 

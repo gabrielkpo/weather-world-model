@@ -24,6 +24,7 @@ Run: ``uv run python scripts/explore_contraction_lorenz.py --out results/explora
 """
 
 import argparse
+import hashlib
 import json
 import time
 from dataclasses import dataclass
@@ -264,6 +265,12 @@ def ridge_r2(x_tr: FloatArray, y_tr: FloatArray, x_te: FloatArray, y_te: FloatAr
 CONTROL_HORIZONS = (1, 2, 5, 10)
 
 
+def combined_sha256(hashes: list[str]) -> str:
+    """One hash for a record whose seeds draw their own data: SHA-256 of the sorted, distinct
+    per-run ``data_sha256`` values concatenated."""
+    return hashlib.sha256("".join(sorted(set(hashes))).encode()).hexdigest()
+
+
 def ridge_fit(x: FloatArray, y: FloatArray, alpha: float = 1e-3) -> FloatArray:
     """Ridge weights with a bias row, inputs as given; ``x @ w[:-1] + w[-1]`` predicts ``y``."""
     a1 = np.hstack([x, np.ones((len(x), 1))])
@@ -448,6 +455,7 @@ def main(argv: list[str] | None = None) -> None:
         "date": datetime.now(UTC).isoformat(timespec="seconds"),
         "profile": args.profile,
         "seeds": seeds,
+        "data_sha256": combined_sha256([r["data_sha256"] for rs in runs.values() for r in rs]),
         "reference_lyapunov": references,
         "variants": {n: ALL_VARIANTS[n].__dict__ for n in args.variants},
         "noise_dim": NOISE_DIM,
