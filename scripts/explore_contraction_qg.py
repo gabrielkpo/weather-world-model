@@ -9,12 +9,14 @@ runner does. The reference is the one-step model of ``results/qg/qg-stationary-n
 (same data seed and profile; default weights 1 and 0.04, latent 32).
 
 Run: ``uv run python scripts/explore_contraction_qg.py --out results/exploratory``.
+``--predictor-sweep`` instead trains the reference model longer (10 000 steps) or with a wider
+predictor (hidden width 512), one change at a time.
 """
 
 import argparse
 import json
 import time
-from dataclasses import asdict
+from dataclasses import asdict, replace
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -32,7 +34,15 @@ VARIANTS: dict[str, dict[str, float | int]] = {
     "k1_reg10_dim128": {"var_weight": 10.0, "cov_weight": 0.4, "latent_dim": 128},
     "k1_reg10_dim256": {"var_weight": 10.0, "cov_weight": 0.4, "latent_dim": 256},
 }
+VARIANTS.update(
+    {
+        # Default weights and latent 32 (the reference model), one change each.
+        "k1_steps10k": {"train_steps": 10_000},
+        "k1_hidden512": {"hidden_dim": 512},
+    }
+)
 LATENT_SWEEP = ("k1_reg10_dim128", "k1_reg10_dim256")
+PREDICTOR_SWEEP = ("k1_steps10k", "k1_hidden512")
 
 
 def main(argv: list[str] | None = None) -> None:
@@ -40,10 +50,14 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument("--out", type=Path, default=Path("results/exploratory"))
     parser.add_argument("--profile", choices=sorted(PROFILES), default="full")
     parser.add_argument("--variants", nargs="*", default=list(VARIANTS))
-    parser.add_argument("--latent-sweep", action="store_true", help="run LATENT_SWEEP only")
+    sweep = parser.add_mutually_exclusive_group()
+    sweep.add_argument("--latent-sweep", action="store_true", help="run LATENT_SWEEP only")
+    sweep.add_argument("--predictor-sweep", action="store_true", help="run PREDICTOR_SWEEP only")
     args = parser.parse_args(argv)
     if args.latent_sweep:
         args.variants = list(LATENT_SWEEP)
+    if args.predictor_sweep:
+        args.variants = list(PREDICTOR_SWEEP)
     t0 = time.perf_counter()
     profile = PROFILES[args.profile]
     data = simulate(profile)
@@ -54,17 +68,21 @@ def main(argv: list[str] | None = None) -> None:
     runs: dict[str, list[dict[str, Any]]] = {}
     for name in args.variants:
         runs[name] = []
+        overrides = dict(VARIANTS[name])
+        run_profile = replace(
+            profile, train_steps=int(overrides.pop("train_steps", profile.train_steps))
+        )
         for seed in profile.seeds:
             cfg = JEPAConfig(
                 encoder="conv",
                 input_shape=(2, *data.frames["train"].shape[-2:]),
                 batch_size=profile.batch_size,
                 conv_channels=profile.conv_channels,
-                log_every=max(1, profile.train_steps // 50),
+                log_every=max(1, run_profile.train_steps // 50),
                 conv_norm="none",
-                **VARIANTS[name],  # type: ignore[arg-type]
+                **overrides,  # type: ignore[arg-type]
             )
-            model, info = train_or_load(cfg, data, profile, seed, name, None)
+            model, info = train_or_load(cfg, data, run_profile, seed, name, None)
             res = evaluate_model(model, data, profile, seed, dynamics=True)
             runs[name].append({"seed": seed, **info, **res})
             pred = res["predictability"]
@@ -84,9 +102,8 @@ def main(argv: list[str] | None = None) -> None:
         "wall_seconds": time.perf_counter() - t0,
     }
     args.out.mkdir(parents=True, exist_ok=True)
-    suffix = ("-latent" if args.latent_sweep else "") + (
-        "" if args.profile == "full" else f"-{args.profile}"
-    )
+    sweep_name = "-latent" if args.latent_sweep else "-predictor" if args.predictor_sweep else ""
+    suffix = sweep_name + ("" if args.profile == "full" else f"-{args.profile}")
     path = args.out / f"contraction-qg{suffix}.json"
     path.write_text(json.dumps(record, indent=2, default=str) + "\n")
     print(f"wrote {path} in {time.perf_counter() - t0:.0f}s")
