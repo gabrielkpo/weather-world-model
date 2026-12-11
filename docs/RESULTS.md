@@ -142,6 +142,20 @@ Record: [`contraction-lorenz-confirm.json`](../results/exploratory/contraction-l
 - **It replicates, a little lower.** On these seeds the rate is 1.34 to 1.42, against 1.42 to 1.74 on the seeds the setting was chosen on: part of the earlier closeness was selection, the effect itself holds.
 - The state R² (0.80 to 0.82) and the forecast skill at 10 steps (0.38 to 0.40) match the exploratory values. Lorenz-96 only: the same setting does not carry over to the QG world (next section).
 
+### Direction of error growth on Lorenz-96 (protocol amendment 11)
+
+Record: [`direction-lorenz-confirm.json`](../results/exploratory/direction-lorenz-confirm.json) (code commit `83d8116`, clean tree, profile `full`, seeds 6, 7, 8, CPU); calibration on seeds 0 to 2 in [`direction-lorenz.json`](../results/exploratory/direction-lorenz.json). Median |cos| between the model's twin separation (read through the state probe) and the simulator's, at 5 frames. Criterion and threshold were written in the protocol before this run. Reproduce with `uv run python scripts/explore_lorenz_direction.py --seeds 6 7 8 --name direction-lorenz-confirm` (from `scripts/`).
+
+| Seed | Trained | Untrained weights | Ceiling (perfect predictor) | Normalised score |
+|---|---|---|---|---|
+| 6 | 0.38 | 0.16 | 0.84 | 0.32 |
+| 7 | 0.39 | 0.17 | 0.81 | 0.35 |
+| 8 | 0.34 | 0.18 | 0.81 | 0.25 |
+
+- **Not supported.** The normalised score is 0.25 to 0.35, below the 0.5 required on every seed.
+- **The model learned part of the direction, not most of it.** Its errors are aligned with the true ones well above chance and above the untrained model on every seed, but it recovers about a third of what its encoder and probe allow (the ceiling of 0.81 to 0.84 shows that the latent keeps the direction; the predictor loses most of it).
+- **Reading of amendments 10 and 11 together:** on Lorenz-96 the fixed setting gives errors that grow at nearly the right rate, and in partly the right directions, over a short window (5 frames, 0.25 time units). The rate alone is matched by random weights; the direction is not, but it is only partly learned. The predictor, not the encoder, is where the information is lost.
+
 ### Exploratory: the same settings on the QG world
 
 Not a protocol result. Records: [`contraction-qg.json`](../results/exploratory/contraction-qg.json) and [`contraction-qg-latent.json`](../results/exploratory/contraction-qg-latent.json) (QG data of the full profile, encoder without normalisation, one-step model, seeds 0, 1, 2, CPU, 1 h 30 and 1 h). True growth rate 0.97; the reference is the one-step model of `qg-stationary-nonorm.json`. Reproduce with `uv run python scripts/explore_contraction_qg.py` (`--latent-sweep` for the second record).
