@@ -119,6 +119,10 @@ SWEEP: dict[str, Variant] = {
     ),
 }
 ALL_VARIANTS = {**VARIANTS, **SWEEP}
+# Amendment 10: the setting chosen on seeds 0-2, rerun unchanged on seeds never used.
+CONFIRM_VARIANT = "det_k1_reg100_dim64"
+CONFIRM_SEEDS = (3, 4, 5)
+CONFIRM_TOLERANCE = 0.3
 
 
 class VariantJEPA(SequenceJEPA):
@@ -352,24 +356,31 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument(
         "--all-deterministic", action="store_true", help="every deterministic variant"
     )
+    parser.add_argument(
+        "--confirm",
+        action="store_true",
+        help="amendment 10: the frozen fix on the unused seeds CONFIRM_SEEDS",
+    )
     args = parser.parse_args(argv)
     if args.sweep:
         args.variants = list(SWEEP)
     if args.all_deterministic:
         args.variants = [n for n, v in ALL_VARIANTS.items() if not v.stochastic]
     profile = PROFILES[args.profile]
+    seeds = list(profile.seeds)
+    if args.confirm:
+        args.variants = [CONFIRM_VARIANT]
+        seeds = list(CONFIRM_SEEDS)
     t0 = time.perf_counter()
     references = {}
-    for seed in profile.seeds:
+    for seed in seeds:
         rng = seed_everything(seed)
         references[seed] = leading_lyapunov_lorenz96(
             n_steps=profile.reference_steps, burn_in=5000, rng=rng
         )
     print("reference Lyapunov", references, flush=True)
     runs = {
-        name: [
-            measure(name, ALL_VARIANTS[name], args.profile, s, references[s]) for s in profile.seeds
-        ]
+        name: [measure(name, ALL_VARIANTS[name], args.profile, s, references[s]) for s in seeds]
         for name in args.variants
     }
     summary = {
@@ -386,7 +397,7 @@ def main(argv: list[str] | None = None) -> None:
         **provenance(),
         "date": datetime.now(UTC).isoformat(timespec="seconds"),
         "profile": args.profile,
-        "seeds": list(profile.seeds),
+        "seeds": seeds,
         "reference_lyapunov": references,
         "variants": {n: ALL_VARIANTS[n].__dict__ for n in args.variants},
         "noise_dim": NOISE_DIM,
@@ -395,8 +406,16 @@ def main(argv: list[str] | None = None) -> None:
         "runs": runs,
         "wall_seconds": time.perf_counter() - t0,
     }
+    if args.confirm:
+        errors = [r["relative_error"] for r in runs[CONFIRM_VARIANT]]
+        record["verdict"] = {
+            "criterion": f"relative error of the growth rate <= {CONFIRM_TOLERANCE} on every seed",
+            "relative_error": errors,
+            "supported": all(e is not None and e <= CONFIRM_TOLERANCE for e in errors),
+        }
     args.out.mkdir(parents=True, exist_ok=True)
-    suffix = ("-sweep" if args.sweep else "-controls" if args.all_deterministic else "") + (
+    kind = "-confirm" if args.confirm else "-sweep" if args.sweep else ""
+    suffix = (kind or ("-controls" if args.all_deterministic else "")) + (
         "" if args.profile == "full" else f"-{args.profile}"
     )
     path = args.out / f"contraction-lorenz{suffix}.json"
