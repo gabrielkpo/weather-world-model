@@ -138,7 +138,7 @@ Record: [`contraction-lorenz-confirm.json`](../results/exploratory/contraction-l
 | 4 | 1.68 | 1.34 | 0.20 | 1.28 | 0.80 | 0.38 |
 | 5 | 1.67 | 1.42 | 0.15 | 1.35 | 0.82 | 0.40 |
 
-- **Supported.** The growth rate is within 30 % of the Lyapunov exponent on every seed (worst relative error 0.20). No model collapsed.
+- **Supported as written, but the criterion is too weak (found after the run, 2026-12-11).** The growth rate is within 30 % of the Lyapunov exponent on every seed (worst relative error 0.20). No model collapsed. The criterion had no random-weight control: measured afterwards on seeds 0 and 1, the same architecture with untrained weights gives a latent growth rate of 1.29 and 1.41 and a state R² of 0.78, as close to the targets as the trained model. A random residual predictor separates nearby states too, so the growth rate alone does not show that the dynamics were learned. Only the forecast skill separates the two (0.38 to 0.40 trained, −162 random at 10 steps). A stronger test, on the direction in which errors grow, is planned as amendment 11.
 - **It replicates, a little lower.** On these seeds the rate is 1.34 to 1.42, against 1.42 to 1.74 on the seeds the setting was chosen on: part of the earlier closeness was selection, the effect itself holds.
 - The state R² (0.80 to 0.82) and the forecast skill at 10 steps (0.38 to 0.40) match the exploratory values. Lorenz-96 only: the same setting does not carry over to the QG world (next section).
 
