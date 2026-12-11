@@ -80,6 +80,12 @@ class Variant:
     varied_forcing: bool = False
     latent_dim: int = 32
     steps_factor: int = 1  # training steps = profile.train_steps * steps_factor
+    # Long-term statistics loss (exploratory, after Jiang et al. 2023): latents rolled out
+    # stat_horizon steps are compared with target latents of real windows of the same length,
+    # by an RBF maximum mean discrepancy ("mmd") or by their temporal power spectra ("spectrum").
+    stat_kind: str = "none"
+    stat_weight: float = 0.0
+    stat_horizon: int = 32
 
 
 VARIANTS: dict[str, Variant] = {
@@ -118,11 +124,29 @@ SWEEP: dict[str, Variant] = {
         var_weight=10.0, cov_weight=0.4, reg_on_predictions=True, steps_factor=4
     ),
 }
-ALL_VARIANTS = {**VARIANTS, **SWEEP}
+STATS: dict[str, Variant] = {
+    f"det_k1{base}_{kind}": Variant(stat_kind=kind, stat_weight=1.0, **kw)  # type: ignore[arg-type]
+    for kind in ("mmd", "spectrum")
+    for base, kw in (
+        ("", {}),
+        ("_reg100_dim64", {"var_weight": 100.0, "cov_weight": 4.0, "latent_dim": 64}),
+    )
+}
+ALL_VARIANTS = {**VARIANTS, **SWEEP, **STATS}
 # Amendment 10: the setting chosen on seeds 0-2, rerun unchanged on seeds never used.
 CONFIRM_VARIANT = "det_k1_reg100_dim64"
 CONFIRM_SEEDS = (3, 4, 5)
 CONFIRM_TOLERANCE = 0.3
+
+
+def _mmd(x: Tensor, y: Tensor) -> Tensor:
+    """Biased RBF maximum mean discrepancy, bandwidth from the median pairwise distance."""
+    xy = torch.cat([x, y])
+    d2 = torch.cdist(xy, xy).pow(2)
+    bw = d2.detach().median().clamp_min(1e-6)
+    k = torch.exp(-d2 / bw)
+    n = x.shape[0]
+    return k[:n, :n].mean() + k[n:, n:].mean() - 2 * k[:n, n:].mean()
 
 
 class VariantJEPA(SequenceJEPA):
@@ -147,6 +171,25 @@ class VariantJEPA(SequenceJEPA):
     def _regulariser(self, z: Tensor) -> Tensor:
         v = self.variant
         return v.var_weight * _variance_loss(z) + v.cov_weight * _covariance_loss(z)
+
+    def stat_loss(self, long: Tensor) -> Tensor:
+        """Long-term statistics term on real windows ``long`` of shape ``(B, H + 1, D)``."""
+        h = long.shape[1] - 1
+        with torch.no_grad():
+            real = self.target_encoder(long)  # (B, H + 1, d)
+        p = self.encoder(long[:, 0])
+        steps = [p]
+        for _ in range(h):
+            p = self._step(p, None)
+            steps.append(p)
+        model = torch.stack(steps, dim=1)
+        if self.variant.stat_kind == "mmd":
+            return _mmd(model[:, h // 2 :].flatten(0, 1), real[:, h // 2 :].flatten(0, 1))
+        if self.variant.stat_kind == "spectrum":
+            pm = torch.fft.rfft(model - model.mean(1, keepdim=True), dim=1).abs().pow(2).mean(0)
+            pr = torch.fft.rfft(real - real.mean(1, keepdim=True), dim=1).abs().pow(2).mean(0)
+            return (torch.log1p(pm) - torch.log1p(pr)).pow(2).mean()
+        raise ValueError(f"unknown stat_kind {self.variant.stat_kind!r}")
 
     def variant_loss(self, window: Tensor) -> tuple[Tensor, Tensor]:
         k = window.shape[1] - 1
@@ -192,6 +235,13 @@ def train_variant(
         idx = torch.as_tensor(rng.integers(0, n_windows, size=min(cfg.batch_size, n_windows)))
         seq, start = idx // per_seq, idx % per_seq
         loss, z = model.variant_loss(data[seq[:, None], start[:, None] + offsets])
+        if variant.stat_weight:
+            h = variant.stat_horizon
+            n_long = data.shape[1] - h
+            idx2 = torch.as_tensor(rng.integers(0, data.shape[0] * n_long, size=cfg.batch_size))
+            s2, t2 = idx2 // n_long, idx2 % n_long
+            long = data[s2[:, None], t2[:, None] + torch.arange(h + 1)]
+            loss = loss + variant.stat_weight * model.stat_loss(long)
         opt.zero_grad()
         loss.backward()  # type: ignore[no-untyped-call]
         opt.step()

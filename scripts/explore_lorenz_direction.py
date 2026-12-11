@@ -121,9 +121,9 @@ def direction_scores(
     return out
 
 
-def measure(seed: int, profile_name: str) -> dict[str, Any]:
+def measure(seed: int, profile_name: str, variant_name: str = CONFIRM_VARIANT) -> dict[str, Any]:
     profile = PROFILES[profile_name]
-    variant = ALL_VARIANTS[CONFIRM_VARIANT]
+    variant = ALL_VARIANTS[variant_name]
     rng = seed_everything(seed)
     train = simulate_lorenz96_batch(profile.n_trajectories, profile.n_steps, rng=rng)
     mean, std = float(train.mean()), float(train.std())
@@ -152,14 +152,15 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument("--profile", choices=("full", "smoke"), default="full")
     parser.add_argument("--seeds", type=int, nargs="+", default=[0, 1, 2])
     parser.add_argument("--name", default="direction-lorenz")
+    parser.add_argument("--variant", default=CONFIRM_VARIANT)
     args = parser.parse_args(argv)
     t0 = time.perf_counter()
-    runs = [measure(s, args.profile) for s in args.seeds]
+    runs = [measure(s, args.profile, args.variant) for s in args.seeds]
     record = {
         **provenance(),
         "date": datetime.now(UTC).isoformat(timespec="seconds"),
         "profile": args.profile,
-        "variant": CONFIRM_VARIANT,
+        "variant": args.variant,
         "seeds": args.seeds,
         "epsilon": EPSILON,
         "horizons": list(HORIZONS),
