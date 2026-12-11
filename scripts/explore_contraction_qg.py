@@ -41,6 +41,12 @@ VARIANTS.update(
         "k1_hidden512": {"hidden_dim": 512},
     }
 )
+# One-at-a-time grid around the reference (width 128, weights x1, 3 000 steps), exploratory.
+VARIANTS.update({f"k1_hidden{w}": {"hidden_dim": w} for w in (64, 256, 1024)})
+VARIANTS.update(
+    {f"k1_reg{m}": {"var_weight": float(m), "cov_weight": 0.04 * m} for m in (3, 30, 300)}
+)
+VARIANTS.update({f"k1_steps{n // 1000}k": {"train_steps": n} for n in (1_000, 6_000)})
 LATENT_SWEEP = ("k1_reg10_dim128", "k1_reg10_dim256")
 PREDICTOR_SWEEP = ("k1_steps10k", "k1_hidden512")
 
