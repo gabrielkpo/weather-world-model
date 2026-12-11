@@ -50,6 +50,8 @@ HORIZONS = (1, 2, 5, 10, 20)
 EPSILON = 1e-3
 N_TEST = 64
 SPIN_UP = 20.0  # time units of tangent spin-up before a test state
+CRITERION_HORIZON = 5  # amendment 11
+CRITERION_THRESHOLD = 0.5  # normalised score on every seed
 DT, SAMPLE_EVERY = 0.01, 5  # integrator step and steps per frame (0.05 time units)
 
 
@@ -102,12 +104,19 @@ def direction_scores(
         return np.asarray(z @ probe_w[:-1] + probe_w[-1])
 
     model_sep = probe(roll(encode(x0 + d0), k)) - probe(roll(encode(x0), k))
+    # Ceiling: a perfect predictor, i.e. the true twin states encoded and read through the probe.
+    twin, base = integrate_lorenz96(x0 + d0, k), integrate_lorenz96(x0, k)
+    flat = (-1, x0.shape[1])
+    ceiling_sep = (probe(encode(twin.reshape(flat))) - probe(encode(base.reshape(flat)))).reshape(
+        twin.shape
+    )
     out: dict[str, Any] = {}
     for h in HORIZONS:
         out[f"h{h}"] = {
             "model_vs_true": float(np.median(abs_cos(model_sep[:, h], true[:, h]))),
             "model_vs_blv": float(np.median(abs_cos(model_sep[:, h], blv[:, h]))),
             "true_vs_blv": float(np.median(abs_cos(true[:, h], blv[:, h]))),
+            "ceiling_vs_true": float(np.median(abs_cos(ceiling_sep[:, h], true[:, h]))),
         }
     return out
 
@@ -130,6 +139,10 @@ def measure(seed: int, profile_name: str) -> dict[str, Any]:
             model, mean, std, w, x0, blv, np.random.default_rng([seed, 11])
         )
         print(seed, name, json.dumps(result[name]), flush=True)
+    h = f"h{CRITERION_HORIZON}"
+    trained, rand = result["trained"][h]["model_vs_true"], result["random"][h]["model_vs_true"]
+    ceiling = result["trained"][h]["ceiling_vs_true"]
+    result["normalised_score"] = (trained - rand) / (ceiling - rand)
     return result
 
 
@@ -153,6 +166,14 @@ def main(argv: list[str] | None = None) -> None:
         "n_test": N_TEST,
         "spin_up": SPIN_UP,
         "runs": runs,
+        "verdict": {
+            "criterion": (
+                f"(trained - random) / (ceiling - random) of |cos(model, true)| at "
+                f"h{CRITERION_HORIZON} >= {CRITERION_THRESHOLD} on every seed"
+            ),
+            "normalised_score": [r["normalised_score"] for r in runs],
+            "supported": all(r["normalised_score"] >= CRITERION_THRESHOLD for r in runs),
+        },
         "wall_seconds": time.perf_counter() - t0,
     }
     args.out.mkdir(parents=True, exist_ok=True)
