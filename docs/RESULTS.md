@@ -26,14 +26,14 @@ Each record's `code_commit` is the last commit of the pull-request branch on whi
 | `results/exploratory/arrow-symmetry-vjepa2.json` | #36, arrow-of-time symmetry controls for frozen V-JEPA 2; produced on branch commit `1ec0f61` on a Kaggle T4 |
 | `results/exploratory/arrow-symmetry-vjepa2-waves-damped_waves.json` | #38, reversible and damped wave controls of amendment 8; produced on branch commit `c81fb08` on a Kaggle T4 |
 | `results/sevir/subset-manifest.json` | #43, the reduced SEVIR VIL subset (amendment 9); produced on branch commit `5f9eff7` in a Kaggle CPU notebook |
-| `results/exploratory/contraction-lorenz-confirm.json` | this pull request, the Lorenz-96 fix on unused seeds (amendment 10); produced on branch commit `e537c94` |
-| `results/exploratory/direction-lorenz.json` | this pull request, calibration of the direction-of-growth measure on seeds 0 to 2; produced on branch commit `ed77b5f` |
-| `results/exploratory/direction-lorenz-confirm.json` | this pull request, direction of error growth on unused seeds (amendment 11); produced on branch commit `83d8116` |
-| `results/exploratory/contraction-qg-predictor.json` | this pull request, longer training and a wider predictor on the QG world; produced on branch commit `cac03f7` in Kaggle CPU notebooks |
-| `results/exploratory/contraction-qg-grid.json` | this pull request, one-at-a-time grid on the QG world; produced on branch commit `0b49853` in Kaggle CPU notebooks |
-| `results/exploratory/contraction-qg-controls.json` | this pull request, untrained-weight, rollout and direction controls of the stronger weights on the QG world; produced on branch commit `e872ae9` in Kaggle CPU notebooks |
-| `results/exploratory/contraction-lorenz-stats.json` | this pull request, long-term statistics losses on Lorenz-96; produced on branch commit `ef5a803` |
-| `results/exploratory/direction-lorenz-stats.json` | this pull request, direction of error growth of the same variants; produced on branch commit `e872ae9` |
+| `results/exploratory/contraction-lorenz-confirm.json` | #44, the Lorenz-96 fix on unused seeds (amendment 10); produced on branch commit `e537c94` |
+| `results/exploratory/direction-lorenz.json` | #44, calibration of the direction-of-growth measure on seeds 0 to 2; produced on branch commit `ed77b5f` |
+| `results/exploratory/direction-lorenz-confirm.json` | #44, direction of error growth on unused seeds (amendment 11); produced on branch commit `83d8116` |
+| `results/exploratory/contraction-qg-predictor.json` | #44, longer training and a wider predictor on the QG world; produced on branch commit `cac03f7` in Kaggle CPU notebooks |
+| `results/exploratory/contraction-qg-grid.json` | #44, one-at-a-time grid on the QG world; produced on branch commit `0b49853` in Kaggle CPU notebooks |
+| `results/exploratory/contraction-qg-controls.json` | #44, untrained-weight, rollout and direction controls of the stronger weights on the QG world; produced on branch commit `e872ae9` in Kaggle CPU notebooks |
+| `results/exploratory/contraction-lorenz-stats.json` | #44, long-term statistics losses on Lorenz-96; produced on branch commit `ef5a803` |
+| `results/exploratory/direction-lorenz-stats.json` | #44, direction of error growth of the same variants; produced on branch commit `e872ae9` |
 
 Records carry no data hash and no bootstrap intervals; uncertainty is the minimum to maximum over seeds (protocol amendment 7).
 
