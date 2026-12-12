@@ -100,6 +100,8 @@ Exploratory, not protocol results:
 
 - The arrow-of-time probe reads the direction of wave propagation, not irreversibility: it is at chance once the reversed clip is mirrored.
 - GroupNorm in the encoder erases the field amplitude: a random encoder reads kinetic energy at R² −0.03 to −0.02 with it, 0.70 to 0.83 without it. The rerun without normalisation (amendment 6) supports no hypothesis either: trained encoders read kinetic energy at R² 0.20 to 0.66, below the random encoder, and the stochastic model collapses.
+- Stronger variance and covariance terms bring the small JEPA's growth rate to the Lorenz-96 exponent, also on unused seeds (1.34 to 1.42 against 1.67 to 1.70, amendment 10), but the same architecture with untrained weights reaches that rate too. A stricter test on the direction of error growth is not supported (normalised score 0.25 to 0.35, 0.5 required, amendment 11).
+- On the QG world no setting restores error growth (predictor width, training length, weights up to ×3000): where the fitted rate nears the true one, untrained weights do as well, and the trained one-step predictor behaves as one that changes nothing.
 
 ## Status and roadmap
 
