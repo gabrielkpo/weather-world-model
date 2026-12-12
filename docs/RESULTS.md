@@ -31,6 +31,9 @@ Each record's `code_commit` is the last commit of the pull-request branch on whi
 | `results/exploratory/direction-lorenz-confirm.json` | this pull request, direction of error growth on unused seeds (amendment 11); produced on branch commit `83d8116` |
 | `results/exploratory/contraction-qg-predictor.json` | this pull request, longer training and a wider predictor on the QG world; produced on branch commit `cac03f7` in Kaggle CPU notebooks |
 | `results/exploratory/contraction-qg-grid.json` | this pull request, one-at-a-time grid on the QG world; produced on branch commit `0b49853` in Kaggle CPU notebooks |
+| `results/exploratory/contraction-qg-controls.json` | this pull request, untrained-weight, rollout and direction controls of the stronger weights on the QG world; produced on branch commit `e872ae9` in Kaggle CPU notebooks |
+| `results/exploratory/contraction-lorenz-stats.json` | this pull request, long-term statistics losses on Lorenz-96; produced on branch commit `ef5a803` |
+| `results/exploratory/direction-lorenz-stats.json` | this pull request, direction of error growth of the same variants; produced on branch commit `e872ae9` |
 
 Records carry no data hash and no bootstrap intervals; uncertainty is the minimum to maximum over seeds (protocol amendment 7).
 
@@ -162,6 +165,22 @@ Record: [`direction-lorenz-confirm.json`](../results/exploratory/direction-loren
 - **The model learned part of the direction, not most of it.** Its errors are aligned with the true ones well above chance and above the untrained model on every seed, but it recovers about a third of what its encoder and probe allow (the ceiling of 0.81 to 0.84 shows that the latent keeps the direction; the predictor loses most of it).
 - **Reading of amendments 10 and 11 together:** on Lorenz-96 the fixed setting gives errors that grow at nearly the right rate, and in partly the right directions, over a short window (5 frames, 0.25 time units). The rate alone is matched by random weights; the direction is not, but it is only partly learned. The predictor, not the encoder, is where the information is lost.
 
+### Exploratory: long-term statistics losses on Lorenz-96
+
+Not a protocol result. Records: [`contraction-lorenz-stats.json`](../results/exploratory/contraction-lorenz-stats.json) and [`direction-lorenz-stats.json`](../results/exploratory/direction-lorenz-stats.json) (calibration data, profile `full`, seeds 0, 1, 2, CPU). One term is added to the loss of the deterministic one-step model, with weight 1: the model is rolled out for 32 steps from an encoded state and its latents are compared with the target latents of the real window, either by a maximum mean discrepancy over the second half of the window (RBF kernel, median bandwidth) or by the squared difference of the log temporal power spectra. Each term is tried on the default weights and on the fixed setting of amendment 10 (×100, latent 64). Leading Lyapunov exponent 1.68 to 1.70; the direction score is the normalised score of amendment 11, used here as a yardstick on seeds already seen. Reproduce with `uv run python scripts/explore_contraction_lorenz.py --variants det_k1_mmd det_k1_spectrum det_k1_reg100_dim64_mmd det_k1_reg100_dim64_spectrum` and `uv run python scripts/explore_lorenz_direction.py --variant det_k1_mmd` (from `scripts/`).
+
+| Variant | Growth rate (seeds 0, 1, 2) | State R² | Forecast skill at 10 steps | Direction score |
+|---|---|---|---|---|
+| Default weights, discrepancy term | 0.17, 0.03, −0.05 | 0.50 to 0.51 | 0.28 to 0.36 | 0.10, 0.16, 0.12 |
+| Default weights, spectrum term | 0.05, 0.06, 0.03 | 0.50 to 0.51 | 0.26 to 0.29 | 0.22, 0.15, 0.18 |
+| ×100, latent 64, discrepancy term | `NaN` on every seed | 0.81 to 0.84 | 0.33 to 0.39 | 0.23, 0.16, 0.15 |
+| ×100, latent 64, spectrum term | 0.25, 0.18, 0.85 | 0.80 to 0.83 | 0.09 to 0.32 | 0.17, 0.12, 0.15 |
+
+- **Neither term brings the growth rate up.** On the default weights it stays at −0.05 to 0.17, as without the term (0.00 to 0.24). Added to the ×100 setting, the spectrum term lowers it from 1.42 to 1.74 to 0.18 to 0.85, and the discrepancy term gives a growth fit that returns `NaN` on all three seeds; the cause of the `NaN` is not isolated.
+- **The direction of growth is not better learned.** The score is 0.10 to 0.23 in every variant, against 0.25 to 0.35 for the ×100 setting alone (amendment 11, other seeds) and 0.5 required.
+- **Forecasts get worse.** Skill at 10 steps is 0.26 to 0.36 on the default weights against 0.44 to 0.48 without the term.
+- One weight, one rollout length, and statistics computed in the latent of a moving target encoder; these terms were not tuned. The result says that this implementation does not help, not that matching long-term statistics cannot.
+
 ### Exploratory: the same settings on the QG world
 
 Not a protocol result. Records: [`contraction-qg.json`](../results/exploratory/contraction-qg.json) and [`contraction-qg-latent.json`](../results/exploratory/contraction-qg-latent.json) (QG data of the full profile, encoder without normalisation, one-step model, seeds 0, 1, 2, CPU, 1 h 30 and 1 h). True growth rate 0.97; the reference is the one-step model of `qg-stationary-nonorm.json`. Reproduce with `uv run python scripts/explore_contraction_qg.py` (`--latent-sweep` for the second record).
@@ -198,9 +217,30 @@ Not a protocol result. Records: [`contraction-qg-predictor.json`](../results/exp
 | Weights ×300 | 0.61, 0.82, 1.08 | 0.50 to 0.58 | 71 to 80 % | 55 to 58 % |
 
 - **A wider or longer-trained predictor contracts more, not less.** The growth rate falls from 0.24 to 0.37 at 1 000 steps to 0.03 to 0.08 at 6 000 and 0.11 to 0.24 at 10 000, and from 0.28 to 0.37 at width 64 to 0.07 to 0.12 at width 1024. The contraction is not a lack of capacity or of training. With longer training the arrow-of-time probe also falls to chance (50 to 60 %).
-- **Weights up to ×100 change nothing; ×300 brings the growth rate to 0.61 to 1.08 against 0.94.** This is not yet evidence that the dynamics are learned: on Lorenz-96 the same architecture with untrained weights reached the true rate too (section above). It needs the untrained-weight control on the QG world, a forecast check against persistence, and a rerun on unused seeds with a criterion fixed beforehand.
+- **Weights up to ×100 change nothing; ×300 brings the growth rate to 0.61 to 1.08 against 0.94.** This is not yet evidence that the dynamics are learned: on Lorenz-96 the same architecture with untrained weights reached the true rate too (section above). It needs the untrained-weight control on the QG world, a forecast check against persistence, and a rerun on unused seeds with a criterion fixed beforehand. The first two are in the next section, and the value does not survive them.
 - **Energies stay less readable than from random weights** in every variant (kinetic energy R² at most 0.69, against 0.70 to 0.83 for the random-weight encoder of the reference record).
 - No model collapsed. One seed set, hand-set grid, a reference trained on another realisation of the data.
+
+### Exploratory: untrained-weight, forecast and direction controls on the QG world
+
+Not a protocol result. Record: [`contraction-qg-controls.json`](../results/exploratory/contraction-qg-controls.json) (same data, model and seeds as the grid above, one variant per Kaggle CPU notebook, records merged unchanged; true growth rate 0.94). The reference and the weights ×100 to ×3000 are trained again, and three controls are added for every seed. *Untrained* is the same architecture at its initial weights, through every measure. *Forecast* reads the kinetic energy from rolled-out latents with the probe of the encoder latents, against persistence. *Direction* uses 96 pairs of simulator twins (a start state and a copy perturbed by 10⁻³) encoded at several horizons: the model's twin separation, rolled out from the two encoded starts, is compared with the separation of the encoded true twins by its cosine (1 for a perfect predictor; *unchanged* is a predictor that changes nothing) and by its norm relative to the start. Over 10, 20 and 40 frames the true separation is multiplied by 2.0 to 2.5, 4.5 to 6.4 and 33 to 41. Reproduce one variant with `uv run python scripts/explore_contraction_qg.py --controls --variants k1_reg300`.
+
+| Model | Growth rate (seeds 0, 1, 2) | Separation after 10 frames | Separation after 40 frames | Cosine at 5 frames, model / unchanged | Kinetic energy R² at 5 frames, rollout / persistence |
+|---|---|---|---|---|---|
+| Untrained weights | 0.76, 0.59, 0.68 | ×1.11 to 1.17 | ×3.3 to 7.9 | 0.07 to 0.09 / 0.07 to 0.10 | below −38 000 / 0.70 to 0.80 |
+| Reference | 0.25, 0.53, 0.38 | ×0.86 to 0.96 | ×1.35 to 1.65 | 0.16 to 0.30 / 0.19 to 0.30 | −1.72 to −0.01 / 0.44 to 0.59 |
+| Weights ×100 | 0.34, 0.14, 0.11 | ×0.74 to 0.79 | ×0.51 to 0.66 | 0.08 to 0.27 / 0.09 to 0.26 | 0.33 to 0.52 / 0.36 to 0.60 |
+| Weights ×300 | 0.61, 0.82, 1.08 | ×0.88 to 0.94 | ×2.9, 1.8, 434 | 0.11 to 0.23 / 0.09 to 0.22 | 0.48 to 0.56 / 0.49 to 0.57 |
+| Weights ×1000 | 0.60, 0.92, 0.87 | ×1.00 to 1.03 | ×1.7, 33, 15 | 0.16 to 0.28 / 0.15 to 0.28 | 0.38 to 0.57 / 0.44 to 0.68 |
+| Weights ×3000 | 1.48, 1.36, 1.21 | ×1.02 to 1.15 | ×6 × 10⁶ to 2 × 10⁹ | 0.15 to 0.22 / 0.17 to 0.23 | 0.19 to 0.57 / 0.36 to 0.68 |
+
+- **The ×300 growth rate is not evidence of learned dynamics.** Untrained weights give 0.59 to 0.76 against 0.94, as close to the truth as ×300 (0.61 to 1.08), and at ×3000 the rate is 1.21 to 1.48, above the truth. The rate crosses the true value as the weight grows; it does not settle on it.
+- **The separation does not grow when the true one does.** Over the first 20 frames the true separation is multiplied by about 5 and the model's by 0.63 to 1.26 up to ×1000 (1.55 to 1.87 at ×3000). With the stronger weights it then grows abruptly and unevenly across seeds (×1.8 to ×434 at 40 frames for ×300, above 10⁶ for ×3000). The fit window ends at 28 to 59 frames for these weights (76 for the truth), so the fitted rate averages a flat start and this late blow-up.
+- **The predictor adds no direction.** At every horizon and for every variant the cosine of the model's separation with the true one equals, within 0.04 at 1 to 5 frames, that of a predictor that changes nothing. At one frame both are 0.80 to 0.87, because the separation has not turned yet; by 10 frames both are within 0.11 of zero.
+- **No trained model forecasts better than persistence.** Kinetic energy read from the rollout equals persistence within 0.02 at one frame for the weights ×300 and above (0.55, 0.50, 0.58 against 0.56, 0.50, 0.58 at ×300) and is below it at 5 and 10 frames in every variant and seed. No other diagnostic with a persistence R² above 0.1 is forecast better by more than 0.02.
+- **The untrained encoder is the better representation on these probes.** Kinetic energy is read at R² 0.76 to 0.85 from random weights against 0.37 to 0.71 from the trained encoders, and the arrow-of-time probe reaches 90 to 93 % (mirrored control 48 to 61 %) against 63 to 89 %. Its rollout is meaningless (its latents have a standard deviation near 10⁻³ and the probe diverges on them), so this concerns the encoder only.
+- **Reading.** On this world the trained one-step predictor behaves as a predictor that changes nothing: same forecasts as persistence, same separation direction, no growth. Consecutive frames are 0.1 time units apart and the true latent separation changes by 0.98 to 1.03 in one frame, so copying the present is already a good one-step answer. Whether a longer step between frames or a multi-step loss changes this is not tested here.
+- One seed set, already used to pick ×300; one rollout sampled per start for the forecast control; the reference of this record (0.25 to 0.53) is trained on the same data as the other rows, unlike the reference of the grid above.
 
 ## Step 2: quasi-geostrophic world
 
