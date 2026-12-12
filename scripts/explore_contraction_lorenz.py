@@ -418,11 +418,14 @@ def main(argv: list[str] | None = None) -> None:
         action="store_true",
         help="amendment 10: the frozen fix on the unused seeds CONFIRM_SEEDS",
     )
+    parser.add_argument("--name", default=None, help="file stem of the record (default by mode)")
     args = parser.parse_args(argv)
+    prov = provenance()  # read before the run: a commit made while it trains is not its code
     if args.sweep:
         args.variants = list(SWEEP)
     if args.all_deterministic:
-        args.variants = [n for n, v in ALL_VARIANTS.items() if not v.stochastic]
+        # The STATS variants are left out: they are run by name, into a record of their own.
+        args.variants = [n for n, v in {**VARIANTS, **SWEEP}.items() if not v.stochastic]
     profile = PROFILES[args.profile]
     seeds = list(profile.seeds)
     if args.confirm:
@@ -451,7 +454,7 @@ def main(argv: list[str] | None = None) -> None:
         for name, rs in runs.items()
     }
     record = {
-        **provenance(),
+        **prov,
         "date": datetime.now(UTC).isoformat(timespec="seconds"),
         "profile": args.profile,
         "seeds": seeds,
@@ -476,7 +479,7 @@ def main(argv: list[str] | None = None) -> None:
     suffix = (kind or ("-controls" if args.all_deterministic else "")) + (
         "" if args.profile == "full" else f"-{args.profile}"
     )
-    path = args.out / f"contraction-lorenz{suffix}.json"
+    path = args.out / f"{args.name or 'contraction-lorenz' + suffix}.json"
     path.write_text(json.dumps(record, indent=2, default=str) + "\n")
     print(json.dumps(summary, indent=1))
     print(f"wrote {path} in {time.perf_counter() - t0:.0f}s")

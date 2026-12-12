@@ -143,7 +143,8 @@ def measure(seed: int, profile_name: str, variant_name: str = CONFIRM_VARIANT) -
     h = f"h{CRITERION_HORIZON}"
     trained, rand = result["trained"][h]["model_vs_true"], result["random"][h]["model_vs_true"]
     ceiling = result["trained"][h]["ceiling_vs_true"]
-    result["normalised_score"] = (trained - rand) / (ceiling - rand)
+    # Undefined when the ceiling is not above the floor: no score, hence no support.
+    result["normalised_score"] = (trained - rand) / (ceiling - rand) if ceiling > rand else None
     return result
 
 
@@ -153,12 +154,14 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument("--profile", choices=("full", "smoke"), default="full")
     parser.add_argument("--seeds", type=int, nargs="+", default=[0, 1, 2])
     parser.add_argument("--name", default="direction-lorenz")
-    parser.add_argument("--variant", default=CONFIRM_VARIANT)
+    deterministic = sorted(n for n, v in ALL_VARIANTS.items() if not v.stochastic)
+    parser.add_argument("--variant", default=CONFIRM_VARIANT, choices=deterministic)
     args = parser.parse_args(argv)
+    prov = provenance()  # read before the run: a commit made while it trains is not its code
     t0 = time.perf_counter()
     runs = [measure(s, args.profile, args.variant) for s in args.seeds]
     record = {
-        **provenance(),
+        **prov,
         "date": datetime.now(UTC).isoformat(timespec="seconds"),
         "profile": args.profile,
         "variant": args.variant,
@@ -175,7 +178,10 @@ def main(argv: list[str] | None = None) -> None:
                 f"h{CRITERION_HORIZON} >= {CRITERION_THRESHOLD} on every seed"
             ),
             "normalised_score": [r["normalised_score"] for r in runs],
-            "supported": all(r["normalised_score"] >= CRITERION_THRESHOLD for r in runs),
+            "supported": all(
+                r["normalised_score"] is not None and r["normalised_score"] >= CRITERION_THRESHOLD
+                for r in runs
+            ),
         },
         "wall_seconds": time.perf_counter() - t0,
     }

@@ -8,7 +8,8 @@ normalisation, amendment 6) with those settings and measures W-A, W-P and W-C ex
 runner does. The reference is the one-step model of ``results/qg/qg-stationary-nonorm.json``
 (same data seed and profile; default weights 1 and 0.04, latent 32).
 
-Run: ``uv run python scripts/explore_contraction_qg.py --out results/exploratory``.
+Run: ``uv run python scripts/explore_contraction_qg.py --out results/exploratory`` (the three
+variants of ``BASE``; other variants by name with ``--variants``, and ``--name`` for the file stem).
 ``--predictor-sweep`` instead trains the reference model longer (10 000 steps) or with a wider
 predictor (hidden width 512), one change at a time.
 
@@ -75,6 +76,7 @@ VARIANTS["k1_ref"] = {}
 VARIANTS.update(
     {f"k1_reg{m}": {"var_weight": float(m), "cov_weight": 0.04 * m} for m in (1000, 3000)}
 )
+BASE = ("k1_reg10", "k1_reg100", "k1_reg100_dim64")  # the default run, contraction-qg.json
 LATENT_SWEEP = ("k1_reg10_dim128", "k1_reg10_dim256")
 PREDICTOR_SWEEP = ("k1_steps10k", "k1_hidden512")
 DIRECTION_HORIZONS = (1, 2, 5, 10, 20, 40)  # snapshots
@@ -146,7 +148,8 @@ def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("--out", type=Path, default=Path("results/exploratory"))
     parser.add_argument("--profile", choices=sorted(PROFILES), default="full")
-    parser.add_argument("--variants", nargs="*", default=list(VARIANTS))
+    parser.add_argument("--variants", nargs="*", default=list(BASE), choices=sorted(VARIANTS))
+    parser.add_argument("--name", default=None, help="file stem of the record (default by mode)")
     sweep = parser.add_mutually_exclusive_group()
     sweep.add_argument("--latent-sweep", action="store_true", help="run LATENT_SWEEP only")
     sweep.add_argument("--predictor-sweep", action="store_true", help="run PREDICTOR_SWEEP only")
@@ -162,6 +165,7 @@ def main(argv: list[str] | None = None) -> None:
     if args.predictor_sweep:
         args.variants = list(PREDICTOR_SWEEP)
     t0 = time.perf_counter()
+    prov = provenance()  # read before the run: a commit made while it trains is not its code
     profile = PROFILES[args.profile]
     data = simulate(profile)
     ke = DIAGNOSTIC_NAMES.index("kinetic_energy")
@@ -204,7 +208,6 @@ def main(argv: list[str] | None = None) -> None:
             pred = res["predictability"]
             print(name, seed, json.dumps({k: v.get("growth_rate") for k, v in pred.items()
                                           if isinstance(v, dict)}), flush=True)  # fmt: skip
-    prov = provenance()
     if args.pinned_commit and prov.get("code_commit") == "unknown":
         prov = {
             "code_commit": args.pinned_commit,
@@ -237,7 +240,7 @@ def main(argv: list[str] | None = None) -> None:
     sweep_name = "-latent" if args.latent_sweep else "-predictor" if args.predictor_sweep else ""
     sweep_name += "-controls" if args.controls else ""
     suffix = sweep_name + ("" if args.profile == "full" else f"-{args.profile}")
-    path = args.out / f"contraction-qg{suffix}.json"
+    path = args.out / f"{args.name or 'contraction-qg' + suffix}.json"
     path.write_text(json.dumps(record, indent=2, default=str) + "\n")
     print(f"wrote {path} in {time.perf_counter() - t0:.0f}s")
 
