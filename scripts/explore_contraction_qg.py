@@ -176,11 +176,22 @@ def latent_skill(model: SequenceJEPA, data: QGData) -> dict[str, Any]:
     Per horizon ``h``: ``skill = 1 - |rollout_h(z_t) - z_{t+h}|^2 / |z_t - z_{t+h}|^2`` (sums over
     every test window, ``z`` from the online encoder) and ``relative_change``, the RMS of
     ``z_{t+h} - z_t`` over the RMS of the centred latents (how far the latent moves in ``h``
-    snapshots, in units of its spread).
+    snapshots, in units of its spread). ``skill_target`` is the same skill with the future
+    latent taken from the target encoder, which is what the predictor is trained to match;
+    ``encoder_gap`` is the RMS of the difference between the two encoders' latents of the same
+    frame, in the same units.
     """
     z = encode_numpy(model, data.frames["test"])  # (N, T, d)
+    flat = data.frames["test"].reshape(-1, *data.frames["test"].shape[2:])
+    with torch.no_grad():
+        chunks = [
+            model.target_encoder(torch.as_tensor(flat[i : i + 256], dtype=torch.float32))
+            for i in range(0, len(flat), 256)
+        ]
+    zt = np.asarray(torch.cat(chunks).numpy(), dtype=np.float64).reshape(z.shape)
     spread = float(np.sqrt(((z - z.mean(axis=(0, 1))) ** 2).sum(-1).mean()))
-    out: dict[str, Any] = {}
+    gap = float(np.sqrt(((z - zt) ** 2).sum(-1).mean()))
+    out: dict[str, Any] = {"encoder_gap": gap / (spread + 1e-30)}
     for h in SKILL_HORIZONS:
         if h >= z.shape[1]:
             continue
@@ -190,8 +201,12 @@ def latent_skill(model: SequenceJEPA, data: QGData) -> dict[str, Any]:
         pred = np.asarray(rolled.numpy(), dtype=np.float64)
         change = float(((start - target) ** 2).sum(-1).mean())
         error = float(((pred - target) ** 2).sum(-1).mean())
+        target_t = zt[:, h:].reshape(-1, z.shape[-1])
+        change_t = float(((start - target_t) ** 2).sum(-1).mean())
+        error_t = float(((pred - target_t) ** 2).sum(-1).mean())
         out[f"h{h}"] = {
             "skill": 1.0 - error / (change + 1e-30),
+            "skill_target": 1.0 - error_t / (change_t + 1e-30),
             "relative_change": math.sqrt(change) / (spread + 1e-30),
         }
     return out
