@@ -227,3 +227,24 @@ Changes:
 
 - Every severe event of section 3.2 is kept (3,070). Ordinary events are RANDOMEVENTS whose catalogue maximum VIL reaches 133 (SEVIR level 3, about 3.5 kg m⁻²; a published value used instead of one fitted on the training split, so that no data are read to fix it) and that match no Storm Events report; 3,000 are drawn without replacement, seed 0, in proportion to each split (1,767 / 627 / 606).
 - Events are read remotely and reduced before storage: 3 × 3 block mean, 384 → 128 px (1 km → 3 km), uint8, all 49 frames, about 4.9 GB in total (`scripts/prepare_sevir.py`, which also writes the index and a manifest). The full-resolution data are not kept. A model that needs a larger input (V-JEPA 2) gets the 128 px frames upsampled, and this is reported with its results.
+
+### 10. 2026-12-11, confirmation of the Lorenz-96 contraction fix, fixed before the run
+
+**Finding.** The setting that brought the growth rate of the one-step JEPA to the Lyapunov exponent on Lorenz-96 (variance and covariance weights ×100 on the encoder latents only, latent dimension 64; `det_k1_reg100_dim64` in `scripts/explore_contraction_lorenz.py`) was chosen among about a dozen variants on seeds 0, 1 and 2. A value chosen that way can fit those seeds by chance, so it is not a confirmed result.
+
+**Changes.**
+
+- The setting is frozen as it stands in the script at the commit of this amendment: no other weight, size or training length is changed.
+- It is rerun on seeds 3, 4 and 5, never used so far. The seed draws both the Lorenz-96 trajectories and the initialisation, so data and weights are new. Profile `full`, CPU.
+- Criterion, as for H0-A: the growth rate at ε = 10⁻³ is within 30 % of the leading Lyapunov exponent of the same seed, on every seed (worst seed decides). The state R² of the ridge probe and the forecast skill at 10 steps are reported without a criterion.
+- The verdict is recorded whatever it is. If it passes, the fix is reported as found by exploration and confirmed on independent seeds; if not, as an exploratory result that did not replicate.
+
+### 11. 2026-12-11, direction of error growth on Lorenz-96, fixed before the run
+
+**Finding.** The criterion of amendment 10 is too weak: the same architecture with untrained weights also gives a growth rate near the Lyapunov exponent (1.29 and 1.41 on seeds 0 and 1), because a random residual predictor separates nearby states too. On seeds 0 to 2 (`scripts/explore_lorenz_direction.py`, record `results/exploratory/direction-lorenz.json`), the direction of the model's twin separation, read through the state probe, matches the simulator's twin separation better than the random model's at 5 frames (|cos| 0.36 to 0.42 against 0.15 to 0.18), not at 1 or 2 frames (both still close to the initial perturbation) nor from 10 frames on (both near chance). Alignment with the leading backward Lyapunov vector is not usable at these horizons, since the simulator's own separation is only 0.15 to 0.41 aligned with it.
+
+**Changes.**
+
+- Measure: the median over 64 test states of |cos| between the model's twin separation and the simulator's, at 5 frames (0.25 time units), for the trained model (`det_k1_reg100_dim64`, frozen) and the same architecture with untrained weights. Ceiling: the simulator's twin states encoded by the trained encoder and read through the same probe (a perfect predictor).
+- Criterion: normalised score (trained − random) / (ceiling − random) ≥ 0.5 on every seed. The threshold is a convention fixed before the run: the model recovers at least half of what the encoder and probe can recover above chance.
+- Seeds 6, 7 and 8, never used. Profile `full`, CPU. The verdict is recorded whatever it is.
