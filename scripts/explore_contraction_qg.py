@@ -179,7 +179,9 @@ def latent_skill(model: SequenceJEPA, data: QGData) -> dict[str, Any]:
     snapshots, in units of its spread). ``skill_target`` is the same skill with the future
     latent taken from the target encoder, which is what the predictor is trained to match;
     ``encoder_gap`` is the RMS of the difference between the two encoders' latents of the same
-    frame, in the same units.
+    frame, in the same units. The baseline of both skills copies the online latent, so when
+    ``encoder_gap`` is comparable to ``relative_change`` a positive ``skill_target`` can come
+    from mapping one encoder's latents onto the other's rather than from the dynamics.
     """
     z = encode_numpy(model, data.frames["test"])  # (N, T, d)
     flat = data.frames["test"].reshape(-1, *data.frames["test"].shape[2:])
