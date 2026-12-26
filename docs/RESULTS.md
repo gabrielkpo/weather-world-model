@@ -34,7 +34,7 @@ Each record's `code_commit` is the last commit of the pull-request branch on whi
 | `results/exploratory/contraction-qg-controls.json` | #44, untrained-weight, rollout and direction controls of the stronger weights on the QG world; produced on branch commit `e872ae9` in Kaggle CPU notebooks |
 | `results/exploratory/contraction-lorenz-stats.json` | #44, long-term statistics losses on Lorenz-96; produced on branch commit `ef5a803` |
 | `results/exploratory/direction-lorenz-stats.json` | #44, direction of error growth of the same variants; produced on branch commit `e872ae9` |
-| `results/exploratory/contraction-qg-spacing.json` | this pull request, time between snapshots on the QG world; produced on branch commit `4260933` in Kaggle CPU notebooks |
+| `results/exploratory/contraction-qg-spacing.json` | #47, time between snapshots on the QG world; produced on branch commit `4260933` in Kaggle CPU notebooks |
 
 Records carry no data hash and no bootstrap intervals; uncertainty is the minimum to maximum over seeds (protocol amendment 7).
 
